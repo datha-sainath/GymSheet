@@ -99,7 +99,16 @@ export default async function account(req, res) {
     );
     if (!result.matchedCount) return res.status(409).end();
     return res.json({ revision: revision + 1 });
-  } catch {
+  } catch (error) {
+    // Keep credentials, hostnames, request bodies and user data out of logs.
+    const server = error.reason?.servers?.values?.().next().value;
+    const cause = server?.error || error.cause;
+    console.error("Journal storage unavailable", {
+      type: error.name,
+      code: error.code,
+      cause: cause?.name,
+      networkCode: cause?.cause?.code || cause?.code,
+    });
     return res.status(503).json({ error: "Storage unavailable" });
   }
 }
