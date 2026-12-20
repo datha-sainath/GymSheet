@@ -24,9 +24,6 @@ export default async function account(req, res) {
   const guest = () => res.json({ clientId });
   if (method === "GET" && !token) return guest();
   try {
-    const db = database(),
-      sessions = db.collection("sessions"),
-      journals = db.collection("journals");
     if (method === "POST") {
       if (!clientId) return res.status(503).end();
       let payload;
@@ -41,6 +38,9 @@ export default async function account(req, res) {
       }
       if (!payload?.sub || !payload.email_verified)
         return res.status(401).end();
+      const db = await database();
+      const sessions = db.collection("sessions"),
+        journals = db.collection("journals");
       const user = hash("google:" + payload.sub);
       const id = randomBytes(32).toString("hex");
       await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
@@ -58,6 +58,10 @@ export default async function account(req, res) {
       res.setHeader("Set-Cookie", cookie(id, lifetime));
       return res.json({ ok: true });
     }
+    if (!token) return res.status(401).end();
+    const db = await database();
+    const sessions = db.collection("sessions"),
+      journals = db.collection("journals");
     if (method === "DELETE") {
       if (token) await sessions.deleteOne({ _id: hash(token) });
       res.setHeader("Set-Cookie", cookie());

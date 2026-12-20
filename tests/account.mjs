@@ -6,7 +6,7 @@ import { OAuth2Client } from "google-auth-library";
 import account from "../api/account.js";
 import { database } from "../server/database.js";
 
-const db = database(),
+const db = await database(),
   ids = [];
 let subject = randomUUID();
 const headers = {
@@ -91,3 +91,4 @@ try {
   await db.collection("journals").deleteMany({ _id: { $in: ids } });
   await db.client.close();
 }
+

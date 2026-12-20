@@ -89,3 +89,49 @@ test("Edit recurring workout without moving set history", async ({ page }) => {
   await click("Next");
   await expect(page.locator("article").last()).toContainText("Farmer walk");
 });
+test("Two signed-in devices and a separate guest journal", async ({
+  browser,
+}) => {
+  const phone = await browser.newPage({
+    viewport: { width: 375, height: 760 },
+  });
+  const laptop = await browser.newPage();
+  let revision = 0,
+    data;
+  for (const device of [phone, laptop]) {
+    await device.route("**/api/account*", async (route) => {
+      const request = route.request();
+      if (request.method() === "PUT") {
+        const body = request.postDataJSON();
+        if (body.revision !== revision) return route.fulfill({ status: 409 });
+        data = body.data;
+        return route.fulfill({ json: { revision: ++revision } });
+      }
+      if (new URL(request.url()).searchParams.get("rev") === String(revision))
+        return route.fulfill({ status: 204 });
+      return route.fulfill({
+        json: {
+          user: "fixture",
+          email: "fixture@example.invalid",
+          revision,
+          data,
+        },
+      });
+    });
+    await device.goto("/");
+    await expect(device.getByRole("button", { name: "Account" })).toBeVisible();
+  }
+  await phone.getByLabel("Body weight").fill("71.5");
+  await expect.poll(() => revision).toBe(1);
+  await laptop.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(laptop.getByLabel("Body weight")).toHaveValue("71.5");
+  expect(
+    await laptop.evaluate(() => localStorage.getItem("gym-sheet-v1")),
+  ).not.toContain("71.5");
+  await laptop.getByLabel("Steps", { exact: true }).fill("5017");
+  await expect.poll(() => revision).toBe(2);
+  await phone.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(phone.getByLabel("Steps", { exact: true })).toHaveValue("5017");
+  await phone.close();
+  await laptop.close();
+});
