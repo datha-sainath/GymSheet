@@ -109,26 +109,27 @@ export function ExerciseLog({ session, update, previous }) {
           {
             items.filter(
               (_, i) =>
-                log.sets?.[i]?.filter((s) => s.done).length === counts[i],
+                log.sets?.[items[i][4]]?.filter((s) => s.done).length ===
+                counts[i],
             ).length
           }{" "}
-          / 7 done
+          / {items.length} done
         </b>
       </div>
       <div className="card">
-        {items.map(([name, full, target, mode], i) => {
-          const saved = log.sets?.[i] || [],
+        {items.map(([name, full, target, mode, id], i) => {
+          const saved = log.sets?.[id] || [],
             sets = Array.from({ length: counts[i] }, (_, j) => saved[j] || {});
           const completed = sets.filter((s) => s.done).length;
-          const save = (rows) => update({ sets: { ...log.sets, [i]: rows } });
+          const save = (rows) => update({ sets: { ...log.sets, [id]: rows } });
           const edit = (j, patch) =>
             save(sets.map((s, k) => (j === k ? { ...s, ...patch } : s)));
           const weighted = !mode || mode === "assist",
             unit =
               mode === "side" ? "reps/side" : mode === "sec" ? "sec" : "reps";
-          const prior = previous?.sets?.[i];
+          const prior = previous?.sets?.[id];
           return (
-            <article key={name}>
+            <article key={id}>
               <button
                 className="exercise"
                 aria-expanded={open === i}
@@ -281,7 +282,7 @@ export function Daily({ session, update, date, select }) {
         </label>
       </div>
       {total > 0 && <Routine log={log} update={update} />}
-      {!total && (
+      {!total && index >= 5 && (
         <button
           className="card next"
           onClick={() => select(add(date, 7 - index))}

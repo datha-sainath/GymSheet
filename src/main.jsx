@@ -1,3 +1,5 @@
+import Editor from "./Editor";
+import { Account, useJournal } from "./Cloud";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -17,16 +19,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
-import {
-  dateKey,
-  add,
-  days,
-  format,
-  monday,
-  summary,
-  plan,
-  weekday,
-} from "./plan";
+import { dateKey, add, days, format, monday, summary, weekday } from "./plan";
 import { landscape } from "./Landscape";
 import { Daily, ExerciseLog, Walking } from "./Log";
 import { Dialog, Guide, Progress, RestTimer, Settings } from "./Tools";
@@ -39,19 +32,23 @@ function load() {
   } catch {
     /* Keep tracking in memory when browser storage is unavailable. */
   }
-  const now = new Date();
   if (stored) return JSON.parse(stored);
+  const initial = empty();
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(initial));
+  } catch {
+    initial.unsaved = true;
+  }
+  return initial;
+}
+function empty() {
+  const now = new Date();
   const initial = {
     version: 1,
     start: dateKey(weekday(now) > 4 ? add(monday(now), 7) : monday(now)),
     logs: {},
     full: false,
   };
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(initial));
-  } catch {
-    initial.unsaved = true;
-  }
   return initial;
 }
 function Banner({ session, date }) {
@@ -69,7 +66,8 @@ function Banner({ session, date }) {
           {total ? (
             <>
               <span>
-                <Dumbbell />7 exercises
+                <Dumbbell />
+                {session.items.length} exercises
               </span>
               <span>
                 <Layers />
@@ -131,7 +129,7 @@ function Dates({ date, data, select, month }) {
           >
             {!month && <small>{days[i].slice(0, 3)}</small>}
             <b>{d.getDate()}</b>
-            <span>{plan[i % 7].label}</span>
+            <span>{s.label}</span>
             {s.percent > 0 && <i>{s.percent === 100 && <Check size={11} />}</i>}
           </button>
         );
@@ -140,21 +138,52 @@ function Dates({ date, data, select, month }) {
   );
 }
 function App() {
-  const [data, setData] = useState(load),
-    [date, setDate] = useState(() => new Date()),
+  const { data, save, account, status, problem, resolve, logout } = useJournal(
+    load,
+    empty,
+  );
+  const [date, setDate] = useState(() => new Date()),
     [page, setPage] = useState("Workout"),
-    [modal, show] = useState(""),
-    [error, setError] = useState(Boolean(data.unsaved));
+    [modal, show] = useState("");
+  const error = status === "Unsaved changes" || data.unsaved;
   const session = summary(date, data),
     month = page === "Calendar";
-  function save(next) {
-    setData(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      setError(false);
-    } catch {
-      setError(true);
+  const key = dateKey(date);
+  function clear() {
+    const logs = { ...data.logs };
+    delete logs[key];
+    save({ ...data, logs });
+  }
+  function apply(workout, repeat) {
+    const ids = new Set(workout.items.map((x) => x[4]));
+    const sets = Object.fromEntries(
+      Object.entries(session.log.sets || {}).filter(([id]) => ids.has(id)),
+    );
+    const logs = { ...data.logs, [key]: { ...session.log, sets, workout } };
+    if (repeat) {
+      for (const k of Object.keys(logs)) {
+        if (
+          k > key &&
+          weekday(new Date(k + "T12:00:00")) === session.index &&
+          logs[k].sets &&
+          !logs[k].workout
+        ) {
+          const { items, name, duration } = summary(
+            new Date(k + "T12:00:00"),
+            data,
+          );
+          logs[k] = {
+            ...logs[k],
+            workout: { items, name, duration: duration || "30" },
+          };
+        }
+      }
     }
+    save({
+      ...data,
+      logs,
+      ...(repeat ? { templates: { ...data.templates, [key]: workout } } : {}),
+    });
   }
   function update(patch) {
     save({
@@ -200,6 +229,7 @@ function App() {
           </nav>
           <div className="utility">
             <RestTimer />
+            <Account {...{ account, status, logout }} />
             <button aria-label="Settings" onClick={() => show("Settings")}>
               <Settings2 />
             </button>
@@ -207,6 +237,24 @@ function App() {
         </div>
       </header>
       <main className="wrap">
+        {account?.unavailable && location.hostname !== "127.0.0.1" && (
+          <p role="alert">
+            Account service unavailable. You’re viewing guest records on this
+            device.
+          </p>
+        )}
+        {problem && (
+          <div role="alert">
+            {problem}
+            <div className="options">
+              <button onClick={() => resolve(false)}>Load cloud version</button>
+              <button onClick={() => resolve(true)}>Keep this copy</button>
+            </div>
+          </div>
+        )}
+        {status.startsWith("Sync failed") && (
+          <p role="alert">{status} · Keep this page open.</p>
+        )}
         {error && (
           <p role="alert">
             Unable to save. Export your records in Settings before leaving.
@@ -237,6 +285,10 @@ function App() {
             ) : (
               <>
                 <Banner {...{ session, date }} />
+                <Editor
+                  key={key + String(account?.user)}
+                  {...{ session, date, apply, clear }}
+                />
                 <div className="columns">
                   {session.total ? (
                     <ExerciseLog
@@ -257,7 +309,11 @@ function App() {
         <footer>
           <span>
             <CloudCheck />
-            {error ? "Unsaved changes" : "Saved on this device"}
+            {error
+              ? "Unsaved changes"
+              : account?.user
+                ? status
+                : "Saved on this device"}
           </span>
           <button onClick={() => show("Training plan")}>
             <BookOpen />
@@ -267,7 +323,11 @@ function App() {
       </main>
       {modal && (
         <Dialog title={modal} close={() => show("")}>
-          {modal === "Settings" ? <Settings {...{ data, save }} /> : <Guide />}
+          {modal === "Settings" ? (
+            <Settings {...{ data, save }} />
+          ) : (
+            <Guide data={data} date={date} />
+          )}
         </Dialog>
       )}
     </>

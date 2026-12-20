@@ -58,3 +58,34 @@ for (const width of [1280, 375]) {
     await expect(page.locator("main")).toContainText("1 set");
   });
 }
+test("Edit recurring workout without moving set history", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.clock.setFixedTime(new Date(2026, 11, 21, 12));
+  await page.goto("/");
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.getByLabel("Set 1 kg").fill("22");
+  await click("Edit workout");
+  await click("Move down Machine Chest Press");
+  await click("Delete Seated Cable Row");
+  await click("Add exercise");
+  await page.getByLabel("Exercise name").fill("Farmer walk");
+  await page.getByLabel("Tracking").selectOption("sec");
+  await page.getByLabel("Apply changes to").selectOption("weekly");
+  await click("Save workout");
+  await page.reload();
+  await expect(page.locator("article")).toHaveCount(7);
+  await expect(page.locator("article").last()).toContainText("Farmer walk");
+  await page.locator(".exercise").nth(1).click();
+  await expect(page.getByLabel("Set 1 kg")).toHaveValue("22");
+  await click("Next");
+  await page.locator(".exercise").last().click();
+  await expect(page.getByLabel("Set 1 sec")).toBeVisible();
+  await click("Edit workout");
+  await click("Farmer walk");
+  await page.getByLabel("Exercise name").fill("Hold");
+  await click("Save workout");
+  await expect(page.locator("article").last()).toContainText("Hold");
+  await click("Next");
+  await expect(page.locator("article").last()).toContainText("Farmer walk");
+});

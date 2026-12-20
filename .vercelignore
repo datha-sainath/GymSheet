@@ -1,0 +1,7 @@
+.env*
+test-results/
+tests/
+tracker.spec.js
+*.log
+*.png
+

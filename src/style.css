@@ -887,3 +887,169 @@ progress {
       border-color 0.15s;
   }
 }
+.account,
+.customize {
+  color: var(--rust);
+  font-size: 13px;
+  gap: 6px;
+}
+.customize {
+  background: white;
+  margin: -10px 0 16px auto;
+  padding: 9px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.edit-title,
+.work-fields {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.edit-row {
+  border-top: 1px solid var(--line);
+  padding: 7px 0;
+}
+.edit-title button {
+  min-height: 36px;
+  min-width: 30px;
+}
+.edit-title button:first-child {
+  flex: 1;
+  text-align: left;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.edit-title button:last-child,
+.delete-day {
+  color: #ad3915;
+}
+.edit-title button:disabled {
+  color: #ccc;
+  cursor: default;
+}
+.edit-title svg {
+  width: 16px;
+}
+.work-fields label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  margin: 10px 0 14px;
+}
+.work-fields label:first-child {
+  flex: 2;
+}
+.work-fields input,
+.work-fields select {
+  padding: 10px 4px;
+}
+.add,
+.delete-day {
+  padding: 10px 0;
+}
+.delete-day {
+  margin: 10px auto 0;
+  font-size: 12px;
+}
+dialog {
+  max-height: 88dvh;
+}
+dialog:has(form) {
+  width: min(490px, 96%);
+}
+dialog:has(form) .options {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 8px 0;
+}
+.exercise strong,
+.copy h1,
+.report .grow {
+  overflow-wrap: anywhere;
+}
+.copy h1 {
+  max-width: 60vw;
+  max-height: 2.15em;
+  overflow: auto;
+}
+.dates button {
+  min-width: 0;
+}
+.dates button span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .utility {
+    gap: 10px;
+  }
+  .timer span,
+  .account span {
+    display: none;
+  }
+  .utility .timer {
+    padding: 0;
+    width: 36px;
+  }
+  .account {
+    min-height: 36px;
+  }
+}
+@media (max-width: 740px) {
+  .customize {
+    margin-top: -6px;
+    margin-bottom: 10px;
+  }
+  .copy h1 {
+    max-width: 54vw;
+    font-size: clamp(22px, 6.5vw, 32px);
+  }
+  .inside {
+    padding: 17px;
+  }
+  .edit-title {
+    gap: 3px;
+  }
+  .work-fields input,
+  .work-fields select {
+    font-size: 14px;
+  }
+}
+@media (max-width: 390px) {
+  .account svg {
+    display: none;
+  }
+  .utility {
+    gap: 7px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 5px;
+  }
+  .brand img {
+    width: 29px;
+  }
+  .account span {
+    display: block;
+    max-width: 65px;
+    overflow: hidden;
+  }
+  .account {
+    font-size: 12px;
+  }
+}
+@media (max-width: 960px) and (min-width: 391px) {
+  .account:has(span) {
+    min-width: 32px;
+  }
+}
+@media (max-width: 350px) {
+  .utility {
+    gap: 3px;
+  }
+}

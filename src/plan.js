@@ -123,18 +123,43 @@ export const plan = [
 ];
 export function summary(date, data) {
   const index = weekday(date),
-    workout = plan[index],
+    base = plan[index],
     log = data.logs[dateKey(date)] || {};
+  const key = dateKey(date);
+  const template = Object.keys(data.templates || {})
+    .filter((k) => k <= key && weekday(parseDate(k)) === index)
+    .sort()
+    .at(-1);
+  const custom = log.workout || data.templates?.[template];
+  const workout = custom
+    ? {
+        ...custom,
+        label: custom.items.length ? custom.name.slice(0, 6) : "Rest",
+        tip: "",
+      }
+    : {
+        ...base,
+        items: base.items.map(([a, b, c, d], i) => [
+          a,
+          b,
+          c,
+          d || "",
+          String(i),
+        ]),
+      };
   const week = Math.max(
     1,
     1 + Math.round((monday(date) - monday(parseDate(data.start))) / 604800000),
   );
   const limit = data.full || week >= 5 ? Infinity : week === 1 ? 1 : 2;
-  const targets = workout.items.map(([, n]) => Math.min(limit, n));
-  const counts = targets.map((target, i) =>
-    Math.max(target, log.sets?.[i]?.length || 0),
+  const targets = workout.items.map(([, n, , , , manual]) =>
+    manual ? n : Math.min(limit, n),
   );
-  const done = Object.values(log.sets || {})
+  const counts = targets.map((target, i) =>
+    Math.max(target, log.sets?.[workout.items[i][4]]?.length || 0),
+  );
+  const done = workout.items
+    .map((item) => log.sets?.[item[4]] || [])
     .flat()
     .filter((s) => s?.done).length;
   const steps = Number(log.steps || 0);

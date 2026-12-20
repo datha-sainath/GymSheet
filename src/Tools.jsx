@@ -1,15 +1,7 @@
+import { validJournal } from "./validate.js";
 import React, { useState, useEffect, useRef } from "react";
 import { X, Download, Upload, Timer, ChevronRight } from "lucide-react";
-import {
-  dateKey,
-  parseDate,
-  short,
-  summary,
-  days,
-  plan,
-  add,
-  monday,
-} from "./plan";
+import { dateKey, parseDate, short, summary, days, add, monday } from "./plan";
 export function Dialog({ title, close, children }) {
   const ref = useRef();
   useEffect(() => {
@@ -120,26 +112,34 @@ export function RestTimer() {
     </>
   );
 }
-export function Guide() {
+export function Guide({ data, date }) {
+  const workouts = days.map((_, i) => summary(add(monday(date), i), data));
   return (
     <>
       <p>
         Follow the training plan only after medical clearance. Build volume
         gradually as you recover.
       </p>
-      {plan.slice(0, 5).map(({ name, items }, i) => (
-        <details key={name}>
-          <summary>
-            {days[i]} · {name}
-          </summary>
-          {items.map(([title, n, target, mode]) => (
-            <p key={title}>
-              {title} · {n} × {target}{" "}
-              {mode === "sec" ? "sec" : mode === "side" ? "per side" : "reps"}
-            </p>
-          ))}
-        </details>
-      ))}
+      {workouts.map(
+        ({ name, items }, i) =>
+          items.length > 0 && (
+            <details key={i}>
+              <summary>
+                {days[i]} · {name}
+              </summary>
+              {items.map(([title, n, target, mode, id]) => (
+                <p key={id}>
+                  {title} · {n} × {target}{" "}
+                  {mode === "sec"
+                    ? "sec"
+                    : mode === "side"
+                      ? "per side"
+                      : "reps"}
+                </p>
+              ))}
+            </details>
+          ),
+      )}
       <details>
         <summary>Beginner progression</summary>
         <p>
@@ -173,7 +173,7 @@ export function Guide() {
           assistance 3 × 8 → Controlled negatives 3 × 3 → Normal 1–5 reps
         </p>
       </details>
-      <p>Weekends · Rest and easy walking</p>
+      <p>Rest days · Easy walking</p>
     </>
   );
 }
@@ -183,38 +183,8 @@ export function Settings({ data, save }) {
     if (!file) return;
     try {
       const next = JSON.parse(await file.text());
-      if (
-        next.version !== 1 ||
-        dateKey(parseDate(next.start)) !== next.start ||
-        !next.logs ||
-        typeof next.logs !== "object" ||
-        Array.isArray(next.logs)
-      )
-        throw Error();
-      for (const [key, log] of Object.entries(next.logs)) {
-        if (dateKey(parseDate(key)) !== key || !log || typeof log !== "object")
-          throw Error();
-        for (const [field, value] of Object.entries(log)) {
-          if (field === "sets") {
-            for (const rows of Object.values(value))
-              if (
-                !Array.isArray(rows) ||
-                rows.some(
-                  (s) =>
-                    !s ||
-                    typeof s !== "object" ||
-                    Object.values(s).some((x) => typeof x === "object"),
-                )
-              )
-                throw Error();
-          } else if (
-            typeof value === "object" &&
-            !["routine", "walks"].includes(field)
-          )
-            throw Error();
-        }
-      }
-      if (confirm("Replace local records and settings with this backup?"))
+      if (!validJournal(next)) throw Error();
+      if (confirm("Replace current records and settings with this backup?"))
         save(next);
     } catch {
       alert("Choose a valid GymSheet backup.");
@@ -248,8 +218,8 @@ export function Settings({ data, save }) {
       </p>
       <h3>Local backup</h3>
       <p>
-        Logs are saved only in this browser. Export a backup before changing
-        devices or clearing site data.
+        Export a private copy of your current journal. Restoring while signed in
+        also replaces your cloud records.
       </p>
       <div className="options">
         <a
@@ -292,6 +262,8 @@ export function Progress({ data, date, select }) {
     .filter((d) => {
       const s = summary(d, data);
       return (
+        s.log.sets ||
+        s.log.workout ||
         s.done ||
         s.steps ||
         Object.values(s.log).some((v) => typeof v === "string" && v)
@@ -305,8 +277,9 @@ export function Progress({ data, date, select }) {
           {short(monday(date))} – {short(add(monday(date), 6))}
         </p>
         <p>
-          {week.filter((s) => s.total && s.done >= s.total).length} / 5 workouts
-          completed · {sets} {sets === 1 ? "set" : "sets"} ·{" "}
+          {week.filter((s) => s.total && s.done >= s.total).length} /{" "}
+          {week.filter((s) => s.total).length} workouts completed · {sets}{" "}
+          {sets === 1 ? "set" : "sets"} ·{" "}
           {week.reduce((a, s) => a + s.steps, 0).toLocaleString("en-US")} steps
         </p>
         {week.map((s, i) => (
