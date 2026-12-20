@@ -111,11 +111,11 @@ nav button.selected {
 .utility {
   gap: 18px;
 }
-.utility > button:last-child {
+.utility > button[aria-label="Settings"] {
   width: 34px;
   height: 38px;
 }
-.utility > button:last-child svg {
+.utility > button[aria-label="Settings"] svg {
   width: 22px;
   height: 22px;
 }
@@ -894,11 +894,49 @@ progress {
   gap: 6px;
 }
 .customize {
+  margin-left: auto;
+  gap: 4px;
+  min-height: 44px;
+}
+.customize svg {
+  width: 16px;
+}
+.columns > section > .heading,
+.columns > aside > .heading {
+  justify-content: flex-start;
+  min-height: 44px;
+  margin-bottom: 6px;
+}
+.account {
+  height: 44px;
+  min-width: 44px;
+}
+.account img {
   background: white;
-  margin: -10px 0 16px auto;
-  padding: 9px 13px;
-  border-radius: 9px;
-  border: 1px solid var(--line);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: var(--tint);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+.avatar::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 9px;
+  height: 9px;
+  border: 2px solid white;
+  background: var(--orange);
+  border-radius: 50%;
+}
+.avatar[data-synced="true"]::after {
+  background: #29a868;
 }
 .edit-title,
 .work-fields {
@@ -1001,10 +1039,6 @@ dialog:has(form) .options {
   }
 }
 @media (max-width: 740px) {
-  .customize {
-    margin-top: -6px;
-    margin-bottom: 10px;
-  }
   .copy h1 {
     max-width: 54vw;
     font-size: clamp(22px, 6.5vw, 32px);
@@ -1018,38 +1052,5 @@ dialog:has(form) .options {
   .work-fields input,
   .work-fields select {
     font-size: 14px;
-  }
-}
-@media (max-width: 390px) {
-  .account svg {
-    display: none;
-  }
-  .utility {
-    gap: 7px;
-  }
-  .brand {
-    font-size: 18px;
-    gap: 5px;
-  }
-  .brand img {
-    width: 29px;
-  }
-  .account span {
-    display: block;
-    max-width: 65px;
-    overflow: hidden;
-  }
-  .account {
-    font-size: 12px;
-  }
-}
-@media (max-width: 960px) and (min-width: 391px) {
-  .account:has(span) {
-    min-width: 32px;
-  }
-}
-@media (max-width: 350px) {
-  .utility {
-    gap: 3px;
   }
 }

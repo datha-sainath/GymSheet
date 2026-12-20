@@ -5,3 +5,4 @@ dist/
 test-results/
 *.png
 *.log
+!public/apple-touch-icon.png

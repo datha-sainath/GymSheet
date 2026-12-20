@@ -7,7 +7,9 @@ export default {
         timeout: 12000,
       },
   use: {
-    channel: "chrome",
+    ...(process.env.IPHONE
+      ? { browserName: "webkit", isMobile: true, hasTouch: true }
+      : { channel: "chrome" }),
     baseURL: process.env.TEST_URL || "http://127.0.0.1:4173",
   },
   timeout: 25000,

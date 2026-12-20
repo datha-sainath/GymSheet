@@ -5,3 +5,4 @@ tracker.spec.js
 *.log
 *.png
 
+!public/apple-touch-icon.png

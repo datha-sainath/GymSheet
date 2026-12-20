@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Dialog } from "./Tools";
-import { Cloud, UserRound } from "lucide-react";
 
 async function request(method = "GET", body, query = "") {
   const response = await fetch("/api/account" + query, {
@@ -235,18 +234,21 @@ export function Account({ account, status, logout }) {
     <>
       <button
         className="account"
+        title={account?.user ? status : "Sign in with Google"}
         aria-label={account?.user ? "Account" : "Sign in"}
         onClick={() => setOpen(true)}
       >
         {account?.user ? (
           <>
-            <Cloud />
+            <b className="avatar" data-synced={status === "Synced"}>
+              {account.email?.[0]?.toUpperCase() || "G"}
+            </b>
             <span>{status}</span>
           </>
         ) : (
           <>
-            <UserRound />
-            Sign in
+            <img src="/google.svg" alt="" width="21" height="21" />
+            <span>Sign in</span>
           </>
         )}
       </button>

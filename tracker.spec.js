@@ -135,3 +135,42 @@ test("Two signed-in devices and a separate guest journal", async ({
   await phone.close();
   await laptop.close();
 });
+test("iPhone header, controls and sheets", async ({ page }, info) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 21, 12));
+  await page.goto("/");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  for (const [width, height] of [
+    [320, 568],
+    [375, 667],
+    [390, 844],
+    [430, 932],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const fits = async () =>
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    await fits();
+    const signIn = button("Sign in");
+    await expect(signIn.locator("img")).toBeVisible();
+    const rect = await signIn.boundingBox();
+    expect(rect.x + rect.width).toBeGreaterThan(width - 36);
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: info.outputPath(width + "-home.png") });
+    await signIn.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await button("Close").click();
+    await button("Edit workout").click();
+    await button("Machine Chest Press").click();
+    await expect(page.getByLabel("Exercise name")).toHaveCSS(
+      "font-size",
+      "16px",
+    );
+    await page.screenshot({ path: info.outputPath(width + "-editor.png") });
+    await button("Close").click();
+    await button("Calendar").click();
+    await fits();
+    await button("Workout").click();
+  }
+});

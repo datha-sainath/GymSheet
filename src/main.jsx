@@ -1,6 +1,6 @@
 import Editor from "./Editor";
 import { Account, useJournal } from "./Cloud";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Dumbbell,
@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
+import "./mobile.css";
 import { dateKey, add, days, format, monday, summary, weekday } from "./plan";
 import { landscape } from "./Landscape";
 import { Daily, ExerciseLog, Walking } from "./Log";
@@ -138,6 +139,18 @@ function Dates({ date, data, select, month }) {
   );
 }
 function App() {
+  // Only hide tabs while the software keyboard occupies the viewport.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const resize = () =>
+      document.body.classList.toggle(
+        "keyboard-open",
+        window.innerHeight - viewport.height > 120 && viewport.scale === 1,
+      );
+    viewport.addEventListener("resize", resize);
+    return () => viewport.removeEventListener("resize", resize);
+  }, []);
   const { data, save, account, status, problem, resolve, logout } = useJournal(
     load,
     empty,
@@ -185,6 +198,12 @@ function App() {
       ...(repeat ? { templates: { ...data.templates, [key]: workout } } : {}),
     });
   }
+  const editor = (
+    <Editor
+      key={key + String(account?.user)}
+      {...{ session, date, apply, clear }}
+    />
+  );
   function update(patch) {
     save({
       ...data,
@@ -220,7 +239,11 @@ function App() {
               <button
                 key={tab}
                 className={page === tab ? "selected" : ""}
-                onClick={() => setPage(tab)}
+                aria-current={page === tab ? "page" : undefined}
+                onClick={() => {
+                  setPage(tab);
+                  window.scrollTo(0, 0);
+                }}
               >
                 <Icon />
                 {tab}
@@ -229,10 +252,10 @@ function App() {
           </nav>
           <div className="utility">
             <RestTimer />
-            <Account {...{ account, status, logout }} />
             <button aria-label="Settings" onClick={() => show("Settings")}>
               <Settings2 />
             </button>
+            <Account {...{ account, status, logout }} />
           </div>
         </div>
       </header>
@@ -285,20 +308,17 @@ function App() {
             ) : (
               <>
                 <Banner {...{ session, date }} />
-                <Editor
-                  key={key + String(account?.user)}
-                  {...{ session, date, apply, clear }}
-                />
                 <div className="columns">
                   {session.total ? (
                     <ExerciseLog
                       key={dateKey(date)}
                       session={session}
+                      editor={editor}
                       update={update}
                       previous={data.logs[dateKey(add(date, -7))]}
                     />
                   ) : (
-                    <Walking {...{ session, update }} />
+                    <Walking {...{ session, update, editor }} />
                   )}
                   <Daily {...{ session, update, date, select }} />
                 </div>

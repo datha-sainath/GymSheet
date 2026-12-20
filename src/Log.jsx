@@ -54,7 +54,7 @@ function Tick({ done, label, onClick }) {
   );
 }
 const icons = [Sunrise, Footprints, BriefcaseBusiness, Sun, Sunset, Moon];
-export function Walking({ session, update }) {
+export function Walking({ session, update, editor }) {
   const { steps, log } = session;
   return (
     <section>
@@ -63,6 +63,7 @@ export function Walking({ session, update }) {
         <b className="muted">
           {walks.filter((_, i) => log.walks?.[i]).length} / 6 done
         </b>
+        {editor}
       </div>
       <div className="card">
         {walks.map(([name, target], i) => {
@@ -98,7 +99,7 @@ export function Walking({ session, update }) {
     </section>
   );
 }
-export function ExerciseLog({ session, update, previous }) {
+export function ExerciseLog({ session, update, previous, editor }) {
   const { items, counts, log, tip } = session;
   const [open, setOpen] = useState(0);
   return (
@@ -115,6 +116,7 @@ export function ExerciseLog({ session, update, previous }) {
           }{" "}
           / {items.length} done
         </b>
+        {editor}
       </div>
       <div className="card">
         {items.map(([name, full, target, mode, id], i) => {

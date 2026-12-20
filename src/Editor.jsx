@@ -76,9 +76,9 @@ export default function Editor({ session, date, apply, clear }) {
   }
   return (
     <>
-      <button className="customize" onClick={start}>
+      <button className="customize" aria-label="Edit workout" onClick={start}>
         <Pencil />
-        Edit workout
+        Edit<span>workout</span>
       </button>
       {draft && (
         <Dialog title={"Edit · " + short(date)} close={() => set(null)}>
